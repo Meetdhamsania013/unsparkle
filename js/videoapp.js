@@ -16,9 +16,12 @@
     runBtn: $('vRun'), runHint: $('vRunHint'),
     overlay: $('vOverlay'), arc: $('vArc'), pct: $('vPct'), wTitle: $('vWorkTitle'), wSub: $('vWorkSub'), cancel: $('vCancel'),
     save: $('vSave'), dlBtn: $('vDownload'), dlInfo: $('vDlInfo'), fileName: $('vFileName'), fileExt: $('vFileExt'),
-    again: $('vAgain'), hint: $('vHint'),
+    again: $('vAgain'), hint: $('vHint'), mark: $('vMark'), markBtn: $('vMarkBtn'),
   };
   const state = { file: null, analysis: null, result: null, brushing: false, painted: false, busy: false, aborter: null, urls: [] };
+  // The /remove-logo-from-video/ page: the user puts a box around the logo.
+  const MARK = document.body.dataset.focus === 'mark';
+  let mark = null, marking = false; // the box in video pixels { x, y, w, h }
 
   function fmtTime(s) {
     s = Math.max(0, s || 0);
@@ -38,7 +41,7 @@
     el.divider.style.left = v + '%';
   }
   el.stage.addEventListener('pointerdown', (e) => {
-    if (state.brushing || !state.result || state.busy) return;
+    if (state.brushing || marking || !state.result || state.busy) return;
     dragging = true;
     el.stage.setPointerCapture(e.pointerId);
     move(e);
@@ -91,7 +94,7 @@
     showWork(tr('video.analyzing'), tr('video.analyzingSub'), true);
     try {
       if (!root.WMVideo.supported()) throw new Error(tr('video.unsupported'));
-      const a = await root.WMVideo.analyze(file, (p) => setProgress(p));
+      const a = await root.WMVideo.analyze(file, (p) => setProgress(p), MARK);
       state.analysis = a;
       const i = a.info;
       if (i.duration > 600) throw new Error(tr('video.tooLong'));
@@ -104,7 +107,9 @@
       el.still.hidden = false;
       el.paint.width = i.width; el.paint.height = i.height;
       el.stage.style.setProperty('--ar', i.width / i.height);
-      if (a.logo) {
+      if (MARK) {
+        startMark(a);
+      } else if (a.logo) {
         Object.assign(el.spot.style, {
           left: ((a.logo.x - 6) / i.width) * 100 + '%', top: ((a.logo.y - 6) / i.height) * 100 + '%',
           width: ((a.logo.size + 12) / i.width) * 100 + '%', height: ((a.logo.size + 12) / i.height) * 100 + '%',
@@ -125,24 +130,30 @@
 
   function refresh() {
     const ready = !!state.analysis && !state.busy;
-    const something = !!(state.analysis && (state.analysis.logo || state.painted));
+    const something = !!(state.analysis && ((MARK ? mark : state.analysis.logo) || state.painted));
     el.runBtn.disabled = !ready || !something;
-    el.runHint.textContent = !state.analysis ? '' : something ? '' : tr('video.nothing');
+    el.runHint.textContent = !state.analysis ? '' : something ? '' : tr(MARK ? 'mark.nothing' : 'video.nothing');
     el.brushBtn.disabled = !ready;
     el.brushBtn.classList.toggle('on', state.brushing);
     el.brushBar.hidden = !state.brushing;
     el.stage.classList.toggle('brush', state.brushing);
-    el.stage.classList.toggle('compared', !!state.result && !state.brushing);
+    const editing = state.brushing || marking;
+    el.markBtn.disabled = !ready;
+    el.markBtn.classList.toggle('on', marking);
+    el.stage.classList.toggle('mark', marking);
+    el.mark.hidden = !mark || !marking;
+    el.stage.classList.toggle('compared', !!state.result && !editing);
     el.after.hidden = !state.result;
-    el.divider.hidden = el.tagBefore.hidden = el.tagAfter.hidden = !state.result || state.brushing;
+    el.divider.hidden = el.tagBefore.hidden = el.tagAfter.hidden = !state.result || editing;
     el.save.hidden = !state.result;
     el.again.disabled = state.busy;
-    el.hint.textContent = state.brushing ? tr('video.hintBrush') : state.result ? tr('video.hintCompare') : tr('video.hintStart');
+    el.hint.textContent = state.brushing ? tr('video.hintBrush') : marking ? tr('mark.hint') : state.result ? tr('video.hintCompare') : tr('video.hintStart');
   }
 
   // ---------- brush (fixed objects: logos, text, stamps) ----------
   el.brushBtn.addEventListener('click', () => {
     state.brushing = !state.brushing;
+    marking = MARK && !state.brushing && !state.result;
     if (state.brushing) {
       if (!master().paused) master().pause();
       el.still.hidden = false;
@@ -188,6 +199,87 @@
   ['pointerup', 'pointercancel'].forEach((t) => el.stage.addEventListener(t, () => (last = null)));
   el.stage.addEventListener('pointerleave', () => (el.cursor.hidden = true));
 
+  // ---------- mark: a box around the logo ----------
+  const MIN_MARK = 12;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  function drawMark() {
+    const W = el.paint.width, H = el.paint.height;
+    Object.assign(el.mark.style, {
+      left: (mark.x / W) * 100 + '%', top: (mark.y / H) * 100 + '%', width: (mark.w / W) * 100 + '%', height: (mark.h / H) * 100 + '%',
+    });
+  }
+
+  // Start on the logo if it was found, otherwise in the bottom-right corner,
+  // where Gemini puts it.
+  function startMark(a) {
+    const { width: W, height: H } = a.info;
+    const logo = a.logo || a.star;
+    if (logo) {
+      const p = Math.round(Math.max(logo.size * 0.4, Math.min(W, H) * 0.04));
+      mark = { x: logo.x - p, y: logo.y - p, w: logo.size + p * 2, h: logo.size + p * 2 };
+    } else {
+      const s = Math.round(Math.min(W, H) * 0.16), gap = Math.round(Math.min(W, H) * 0.03);
+      mark = { x: W - s - gap, y: H - s - gap, w: s, h: s };
+    }
+    const x = clamp(mark.x, 0, W), y = clamp(mark.y, 0, H);
+    mark = { x, y, w: Math.min(W, mark.x + mark.w) - x, h: Math.min(H, mark.y + mark.h) - y };
+    marking = true;
+    drawMark();
+    setStatus(tr(logo ? 'mark.found' : 'mark.start'), 'ok');
+  }
+
+  function markPt(e) {
+    const r = el.stage.getBoundingClientRect(), k = el.paint.width / r.width;
+    return { x: clamp((e.clientX - r.left) * k, 0, el.paint.width), y: clamp((e.clientY - r.top) * k, 0, el.paint.height) };
+  }
+  // Drag the box to move it, a corner to resize it, or anywhere else on the
+  // video to draw a new one.
+  let drag = null;
+  el.stage.addEventListener('pointerdown', (e) => {
+    if (!marking || state.busy) return;
+    const p = markPt(e), h = e.target.dataset.h;
+    if (h) drag = { ax: h.includes('w') ? mark.x + mark.w : mark.x, ay: h.includes('n') ? mark.y + mark.h : mark.y };
+    else if (e.target === el.mark) drag = { move: true, dx: p.x - mark.x, dy: p.y - mark.y };
+    else drag = { ax: p.x, ay: p.y };
+    drag.from = p;
+    el.stage.setPointerCapture(e.pointerId);
+  });
+  el.stage.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const p = markPt(e), W = el.paint.width, H = el.paint.height;
+    // a plain click must not replace the box with a tiny one
+    if (!drag.on && Math.hypot(p.x - drag.from.x, p.y - drag.from.y) < 4) return;
+    drag.on = true;
+    if (drag.move) {
+      mark = { x: clamp(p.x - drag.dx, 0, W - mark.w), y: clamp(p.y - drag.dy, 0, H - mark.h), w: mark.w, h: mark.h };
+    } else {
+      const w = Math.max(MIN_MARK, Math.abs(p.x - drag.ax)), h = Math.max(MIN_MARK, Math.abs(p.y - drag.ay));
+      mark = { x: clamp(p.x < drag.ax ? drag.ax - w : drag.ax, 0, W - w), y: clamp(p.y < drag.ay ? drag.ay - h : drag.ay, 0, H - h), w, h };
+    }
+    drawMark();
+  });
+  ['pointerup', 'pointercancel'].forEach((t) => el.stage.addEventListener(t, () => (drag = null)));
+
+  el.markBtn.addEventListener('click', () => {
+    marking = !marking;
+    if (marking) {
+      state.brushing = false;
+      if (!master().paused) master().pause();
+      el.still.hidden = false;
+    } else if (state.result) el.still.hidden = true;
+    refresh();
+  });
+
+  // What the box and the brush together remove.
+  async function markPlan(paint, onProgress, signal) {
+    const x = Math.floor(mark.x), y = Math.floor(mark.y);
+    const box = { x, y, w: Math.ceil(mark.x + mark.w) - x, h: Math.ceil(mark.y + mark.h) - y };
+    const found = await root.WMVideo.fromMark(state.file, state.analysis, box, onProgress, signal);
+    if (found.mask && paint) for (let i = 0; i < paint.length; i++) if (paint[i]) found.mask[i] = 1;
+    return { logo: found.logo, track: found.track, paint: found.mask || paint };
+  }
+
   function paintMask() {
     if (!state.painted) return null;
     const W = el.paint.width, H = el.paint.height;
@@ -219,14 +311,17 @@
     if (state.busy || !state.analysis) return;
     const paint = paintMask();
     state.busy = true;
-    state.brushing = false;
+    state.brushing = marking = false;
     state.aborter = new AbortController();
     master().pause();
     refresh();
-    showWork(tr('video.working'), paint ? tr('video.workingBrush') : tr('video.workingSub'), true);
+    showWork(tr('video.working'), MARK ? tr('mark.working') : paint ? tr('video.workingBrush') : tr('video.workingSub'), true);
     const t0 = performance.now();
     try {
-      const res = await root.WMVideo.process(state.file, { logo: state.analysis.logo, paint, average: state.analysis.average, bitrate: state.analysis.info.bitrate }, (p) => {
+      const plan = MARK ? await markPlan(paint, (p) => setProgress(p * 0.7), state.aborter.signal) : { logo: state.analysis.logo, paint };
+      const done = plan.track ? 0.7 : 0; // following the logo was the first part of the work
+      const res = await root.WMVideo.process(state.file, { logo: plan.logo, track: plan.track, paint: plan.paint, average: state.analysis.average, bitrate: state.analysis.info.bitrate }, (p) => {
+        p = { progress: done + (1 - done) * p.progress };
         setProgress(p.progress);
         const el2 = (performance.now() - t0) / 1000, left = p.progress > 0.03 ? (el2 / p.progress) * (1 - p.progress) : null;
         el.wSub.textContent = left != null && left > 2 ? tr('time.left', { t: left < 60 ? Math.round(left) + 's' : Math.round(left / 60) + ' min' }) : tr('work.working');
@@ -239,13 +334,14 @@
       setSplit(50);
       el.fileExt.textContent = '.' + res.ext;
       el.dlInfo.textContent = `${res.ext.toUpperCase()} · ${fmtBytes(res.blob.size)}`;
-      setStatus(tr(paint && state.analysis.logo ? 'video.doneBoth' : paint ? 'video.doneBrush' : 'video.done'), 'ok');
+      setStatus(tr(MARK ? 'mark.done' : paint && state.analysis.logo ? 'video.doneBoth' : paint ? 'video.doneBrush' : 'video.done'), 'ok');
     } catch (e) {
       if (e && (e.name === 'ConversionCanceledError' || e.name === 'AbortError' || /cancel/i.test(e.message || ''))) setStatus(tr('video.cancelled'), 'warn');
       else { console.error(e); setStatus(tr('video.failed', { e: e.message || e }), 'warn'); }
     } finally {
       state.busy = false;
       state.aborter = null;
+      if (MARK && !state.result) marking = true; // failed or cancelled: the box comes back
       hideWork();
       refresh();
     }
@@ -266,6 +362,8 @@
     for (const v of [el.before, el.after]) { v.pause(); v.removeAttribute('src'); v.load(); }
     freeUrls();
     Object.assign(state, { file: null, analysis: null, result: null, brushing: false, painted: false, busy: false, aborter: null });
+    mark = drag = null;
+    marking = false;
     el.spot.hidden = true;
     el.paint.getContext('2d').clearRect(0, 0, el.paint.width, el.paint.height);
     el.still.getContext('2d').clearRect(0, 0, el.still.width, el.still.height);
@@ -275,6 +373,17 @@
     refresh();
   }
   el.again.addEventListener('click', () => { if (state.busy) return; reset(); root.WMApp.resetAll(); });
+
+  if (MARK) {
+    document.body.classList.add('mark-page');
+    $('fileInput').accept = 'video/mp4,video/webm,video/quicktime';
+    $('fileInput').multiple = false;
+    const texts = { '.drop-title': 'mark.dropTitle', '#vRemoveText': 'mark.removeText' };
+    for (const sel of Object.keys(texts)) document.querySelector(sel).dataset.i18n = texts[sel];
+    document.querySelector('.drop-sub').dataset.i18nHtml = 'mark.dropSub';
+    el.markBtn.hidden = false;
+    $('markLink').hidden = true;
+  }
 
   root.WMVideoUI = { open, reset };
 })(window);

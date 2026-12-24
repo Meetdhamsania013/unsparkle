@@ -102,8 +102,8 @@ kbd {
 .chip-link { cursor: pointer; font-family: inherit; }
 .chip-tag { color: var(--text); border-color: color-mix(in srgb, var(--cyan) 55%, transparent); }
 .chip-tag:hover { border-color: var(--cyan); }
-body.tag-page #navTag, body:not(.tag-page) #navHome, body:not(.tag-page) .home-link { display: none; }
-.home-link { margin-top: -18px; }
+body.tag-page #navTag, body:not(.tag-page):not(.mark-page) :is(#navHome, .home-link), body.tag-page #markLink { display: none; }
+.home-link, #markLink { margin-top: -18px; }
 .steps li b { font-weight: inherit; }
 
 .wrap { max-width: 1200px; margin: 0 auto; padding: 8px 20px 40px; }
@@ -321,6 +321,9 @@ body.tag-page #navTag, body:not(.tag-page) #navHome, body:not(.tag-page) .home-l
 .vstage .after { position: absolute; inset: 0; height: 100%; clip-path: inset(0 0 0 50%); }
 .vstage.compared { cursor: ew-resize; }
 .vstage.brush { cursor: none; }
+.vstage.mark { cursor: crosshair; }
+.crop-box.vmark { border-color: var(--cyan); background-image: none; }
+.crop-box.vmark span { width: 12px; height: 12px; margin: 3px; }
 .vlayer { position: absolute; inset: 0; width: 100%; height: 100%; }
 .vlayer.paint { opacity: 0.5; pointer-events: none; }
 .vspot {

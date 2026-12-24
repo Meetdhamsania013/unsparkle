@@ -9,6 +9,7 @@ Remove the corner logo from your AI images and upscale them to HD or 4K. Free, o
 - **One click:** drop an image and the logo is found, removed, and the background restored.
 - **Finds every logo:** scans the corner at every size and position, and also removes a second, older logo left over from an earlier edit.
 - **Video:** removes the Gemini/Veo logo from every frame automatically (logo found on an average of many frames, so no flicker), plus a brush for fixed logos or text. Keeps resolution, frame rate and the original sound. MP4 out (WebM if the browser can't encode MP4).
+- **Mark a logo in a video:** `/remove-logo-from-video/` puts a box in the bottom-right corner; move it onto any fixed logo and it's removed from every frame. A sparkle near the box is followed frame by frame (joined clips, zoom, shake, flashes, fades) and un-blended (`js/track.js`), other fixed logos are rebuilt from their surroundings.
 - **AI tag remover:** strips the hidden "AI generated" metadata (C2PA Content Credentials, IPTC/XMP `trainedAlgorithmicMedia`, EXIF, MP4 `udta`/`meta`/`uuid` boxes) from JPG, PNG, WebP, MP4 and MOV without re-encoding: pixels and frames stay byte-identical. A separate tool on the start page (and `/remove-ai-label/`), and automatic for everything the watermark remover saves, videos included. Invisible pixel watermarks like SynthID are not metadata and stay.
 - **Background remover:** one click with the ormbg AI (Apache-2.0), then transparent, white, any colour or a blurred background. Transparency survives upscaling.
 - **Social media sizes:** Instagram, Story/Reel/WhatsApp, YouTube thumbnail, Facebook, LinkedIn, X and Pinterest presets, with Fill or Fit and a max file size (1 MB, 500 KB …). Applied on download and in the ZIP.
@@ -35,7 +36,7 @@ Upscaling loads the onnxruntime-web engine from jsDelivr, so the first upscale n
 
 ## SEO pages
 `node tools/seo-pages.js` builds the landing pages from `index.html`. Each is the full tool with its own title, description, heading, how-to steps, FAQ and structured data:
-`/`, `/gemini-video-watermark-remover/`, `/background-remover/`, `/ai-image-upscaler/`, `/remove-objects-from-photo/`, `/resize-image-for-social-media/`, `/remove-ai-label/`, plus `sitemap.xml` and `robots.txt`.
+`/`, `/gemini-video-watermark-remover/`, `/remove-logo-from-video/`, `/background-remover/`, `/ai-image-upscaler/`, `/remove-objects-from-photo/`, `/resize-image-for-social-media/`, `/remove-ai-label/`, plus `sitemap.xml` and `robots.txt`.
 Edit the text in `tools/seo-pages.js` and rerun it after changing `index.html`.
 
 ## How it works

@@ -84,6 +84,8 @@
 
       <a id="tagLink" class="tag-link" href="remove-ai-label/"><span aria-hidden="true">🏷</span> <span data-i18n="tag.link">Only want to remove the hidden AI tag (Instagram “AI info”)? Open the AI tag remover</span> <span aria-hidden="true">→</span></a>
 
+      <a id="markLink" class="tag-link" href="remove-logo-from-video/"><span aria-hidden="true">▣</span> <span data-i18n="mark.link">Logo still in your video? Mark it with a box and remove it</span> <span aria-hidden="true">→</span></a>
+
       <section id="tagTool" class="tagtool" aria-labelledby="tagTitle" hidden>
         <div class="tag-head">
           <div class="f-ico" aria-hidden="true">🏷</div>
@@ -162,6 +164,7 @@
           <div class="panel-head">
             <h2 data-i18n="video.title">Video</h2>
             <div class="toolbar">
+              <button id="vMarkBtn" class="tool" data-i18n="mark.btn" hidden>▣ Mark the logo</button>
               <button id="vBrushBtn" class="tool" data-i18n="video.brush">🖌 Brush fixed objects</button>
             </div>
           </div>
@@ -176,6 +179,9 @@
             <canvas id="vStill" class="vlayer"></canvas>
             <canvas id="vPaint" class="vlayer paint"></canvas>
             <div id="vSpot" class="vspot" hidden></div>
+            <div id="vMark" class="crop-box vmark" hidden>
+              <span data-h="nw"></span><span data-h="ne"></span><span data-h="sw"></span><span data-h="se"></span>
+            </div>
             <div id="vDivider" class="divider" hidden><span>⟷</span></div>
             <div id="vTagBefore" class="tag tag-l" data-i18n="tag.before" hidden>Before</div>
             <div id="vTagAfter" class="tag tag-r" data-i18n="tag.after" hidden>After</div>
@@ -202,7 +208,7 @@
         <div class="side">
           <div class="panel">
             <div class="panel-head"><h2 data-i18n="video.removeTitle">Remove</h2></div>
-            <p class="hint" data-i18n="video.removeText">The Gemini logo is removed from every frame. Anything you painted with the brush is erased too. Sound and quality are kept.</p>
+            <p id="vRemoveText" class="hint" data-i18n="video.removeText">The Gemini logo is removed from every frame. Anything you painted with the brush is erased too. Sound and quality are kept.</p>
             <button id="vRun" class="cta" data-i18n="video.run" disabled>✨ Remove &amp; create video</button>
             <p id="vRunHint" class="hint center"></p>
           </div>
@@ -407,7 +413,7 @@
   <div id="toast" class="toast" role="status" hidden></div>
 
   <footer class="foot">
-    <!--seo:tools--><nav class="tools-nav" aria-label="Tools"><a href="./">Gemini watermark remover</a> · <a href="gemini-video-watermark-remover/">Video watermark remover</a> · <a href="background-remover/">Background remover</a> · <span aria-current="page">AI image upscaler</span> · <a href="remove-objects-from-photo/">Remove objects from photos</a> · <a href="resize-image-for-social-media/">Resize for social media</a> · <a href="remove-ai-label/">AI tag remover</a></nav><!--/seo:tools-->
+    <!--seo:tools--><nav class="tools-nav" aria-label="Tools"><a href="./">Gemini watermark remover</a> · <a href="gemini-video-watermark-remover/">Video watermark remover</a> · <a href="remove-logo-from-video/">Remove logo from video</a> · <a href="background-remover/">Background remover</a> · <span aria-current="page">AI image upscaler</span> · <a href="remove-objects-from-photo/">Remove objects from photos</a> · <a href="resize-image-for-social-media/">Resize for social media</a> · <a href="remove-ai-label/">AI tag remover</a></nav><!--/seo:tools-->
     <p>
       <button class="linklike" data-info="privacy" data-i18n="link.privacy">Privacy</button> ·
       <button class="linklike" data-faq data-i18n="link.faq">FAQ</button> ·
@@ -503,6 +509,7 @@
   <script src="js/fill.js"></script>
   <script src="js/eraser.js"></script>
   <script src="js/bgremove.js"></script>
+  <script src="js/track.js"></script>
   <script src="js/video.js"></script>
   <script src="js/app.js"></script>
   <script src="js/videoapp.js"></script>

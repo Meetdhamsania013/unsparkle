@@ -59,6 +59,27 @@ const PAGES = [
     ],
   },
   {
+    slug: 'remove-logo-from-video',
+    focus: 'mark',
+    nav: 'Remove logo from video',
+    title: 'Remove a Logo from Your Video: Mark It, It’s Gone – Free | Unsparkle',
+    description: 'Put a box around the logo in the corner of your AI video and it is removed from every frame. Works for the Gemini sparkle and similar icons. Free, private, no upload.',
+    h1: 'Mark the logo.<br /><span class="grad">It’s gone.</span>',
+    lead: 'Drop your video. A box appears in the bottom-right corner, where AI logos usually sit. Move it onto the logo and press Remove: it disappears from every frame, with the sound kept.',
+    howTitle: 'How to remove a logo from a video',
+    steps: [
+      ['Drop your video', 'Drop an MP4, WebM or MOV video of your own on the upload box.'],
+      ['Mark the logo', 'If the Gemini sparkle is found, it is marked for you. Otherwise drag the box onto the logo, pull a corner to resize it, or draw a new box anywhere on the video.'],
+      ['Remove and download', 'Press ✨ Remove & create video, compare before and after, then download. If you still see a trace, press ▣ Mark the logo and try again with a tighter box.'],
+    ],
+    faq: [
+      ['Which logos can it remove?', 'The Gemini sparkle and similar star icons, even in edited videos: it is followed frame by frame when joined clips, zoom, shake, flashes or fades change its place or brightness. Other logos must stay in the same place for the whole video.'],
+      ['How good is the result?', 'The Gemini sparkle and other see-through white icons are un-blended, so the real video underneath comes back. A solid logo hides what is behind it, so that spot is filled in from its surroundings and can look slightly soft.'],
+      ['Is my video uploaded?', 'No. The video is processed by your own browser and never leaves your device.'],
+      ['Can I use it on any video?', 'Please use it only on videos you made or have the right to edit. Stock-video watermarks are not supported.'],
+    ],
+  },
+  {
     slug: 'background-remover',
     focus: 'bg',
     nav: 'Background remover',
