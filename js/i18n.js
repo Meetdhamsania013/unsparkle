@@ -9,6 +9,7 @@
 
   const en = {
     'nav.home': '✦ Watermark remover',
+    'nav.mark': '▣ Video logo remover',
     'nav.tag': '🏷 AI tag remover',
     'nav.private': '🔒 Private',
     'nav.os': '★ Open source',

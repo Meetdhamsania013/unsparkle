@@ -102,7 +102,7 @@ kbd {
 .chip-link { cursor: pointer; font-family: inherit; }
 .chip-tag { color: var(--text); border-color: color-mix(in srgb, var(--cyan) 55%, transparent); }
 .chip-tag:hover { border-color: var(--cyan); }
-body.tag-page #navTag, body:not(.tag-page):not(.mark-page) :is(#navHome, .home-link), body.tag-page #markLink { display: none; }
+body.tag-page #navTag, body.mark-page #navMark, body:not(.tag-page):not(.mark-page) :is(#navHome, .home-link), body.tag-page #markLink { display: none; }
 .home-link, #markLink { margin-top: -18px; }
 .steps li b { font-weight: inherit; }
 
